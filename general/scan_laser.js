@@ -32,11 +32,22 @@ async function scan_laser() {
     //console.log(beatmapsets);
 	lastfolder.set_len(beatmapsets.length);
 
+	const lastbeatmap = get_last_beatmap();
+	const last_id = lastbeatmap ? Number(lastbeatmap.split(' ')[0]) : 0;
+	if (last_id > 0) {
+		console.log('Запуск с последней сохраненной карты ID:'.yellow, last_id);
+	}
+
 	for (let beatmapset of beatmapsets) {
 
 		lastfolder.inc();
 
-		//console.log('beatmapset.OnlineID', beatmapset.OnlineID);
+		if (start_from_last_beatmap && last_id > 0) {
+			if (beatmapset.OnlineID <= last_id) {
+				continue;
+			}
+			start_from_last_beatmap = false;
+		}
 
 		
 		//console.log('beatmapset.Beatmaps.length', beatmapset.Beatmaps.length)
@@ -50,44 +61,57 @@ async function scan_laser() {
 		}
 
 		const exported_beatmapset = export_beatmapset(beatmapset, exported_beatmaps_path);
-		const beatmapset_osz = await makeOsz({
-			...verify_result,
-			absolute_path: exported_beatmapset.exported_path
-		});
-
-		if (beatmapset_osz) {
-			await dashboard.css_apply({
-				selector: 'body', 
-				prop: 'background-image', 
-				//value: `url(https://assets.ppy.sh/beatmaps/${beatmapset_osz.id}/covers/raw.jpg)`
-				value: `url(https://assets.ppy.sh/beatmaps/${beatmapset_osz.id}/covers/card.jpg)`,
+		let beatmapset_osz = null;
+		try {
+			beatmapset_osz = await makeOsz({
+				...verify_result,
+				foldername: path.basename(exported_beatmapset.exported_path),
+				absolute_path: exported_beatmapset.exported_path
 			});
 
-			await dashboard.emit_event({
-				feedname: 'events',
-				type: 'beatmap',
-				title: `${beatmapset_osz.title}`,
-				desc: `${beatmapset_osz.artist}`,
-				url: {
-					href: `https://osu.ppy.sh/beatmapsets/${beatmapset_osz.id}`,
-				},
-				icon: `https://assets.ppy.sh/beatmaps/${beatmapset_osz.id}/covers/card.jpg`,
-				sound: 'notify'
-			});
+			if (beatmapset_osz) {
+				const coverUrl = ['https://ppy.sh', 'beatmaps', beatmapset_osz.id, 'covers', 'card.jpg'].join('/');
+				const setUrl = ['https://ppy.sh', 'beatmapsets', beatmapset_osz.id].join('/');
 
-			if (await sendNewBeatmap(beatmapset_osz)) {
-				await beatmaps_lists_add('sended_map', beatmapset_osz.id);
+				await dashboard.css_apply({
+					selector: 'body', 
+					prop: 'background-image', 
+					value: `url(${coverUrl})`,
+				});
+
+				await dashboard.emit_event({
+					feedname: 'events',
+					type: 'beatmap',
+					title: `${beatmapset_osz.title}`,
+					desc: `${beatmapset_osz.artist}`,
+					url: {
+						href: setUrl,
+					},
+					icon: coverUrl,
+					sound: 'notify'
+				});
+
+
+				if (await sendNewBeatmap(beatmapset_osz)) {
+					await beatmaps_lists_add('sended_map', beatmapset_osz.id);
+				}
+			}
+		} finally {
+			clean_exported(exported_beatmapset.exported_path);
+			if (beatmapset_osz?.osz_filename) {
+				clean_exported(path.join(exported_beatmaps_path, beatmapset_osz.osz_filename));
 			}
 		}
 
-		clean_exported(exported_beatmapset.exported_path);
 
 	}	
 
 	console.log('Все карты были просканированы'.yellow);
     await dashboard.change_status({name: 'action', status: 'end'});
+    clear_last_beatmap();
 
     await new Promise(resolve => setTimeout(resolve, 86400000));
+
 
 }
 exports.scan_laser = scan_laser;

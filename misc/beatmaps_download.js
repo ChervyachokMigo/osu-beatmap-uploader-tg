@@ -8,6 +8,8 @@ const { init_osu, get_beatmap_info } = require('../tools/check_map.js');
 
 const { escapeString, checkDir, GET_VALUES_FROM_OBJECT_BY_KEY } = require('../tools/misc.js');
 const { prepareDB } = require('../tools/DB.js');
+const { MYSQL_GET_ALL, MYSQL_DELETE } = require('mysql-tools');
+
 
 const download_path = path.join(path.dirname(process.argv[1]), 'beatmaps');
 

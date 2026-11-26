@@ -1,8 +1,19 @@
 require('colors');
+const path = require('path');
 
 const { get_date_string, GET_VALUES_FROM_OBJECT_BY_KEY } = require('./misc');
+const { existsSync, readFileSync, writeFileSync, mkdirSync } = require('fs');
+
+function saveCaption(caption_path, caption) {
+    mkdirSync(path.dirname(caption_path), { recursive: true });
+    writeFileSync(caption_path, caption, { encoding: 'utf8' });
+}
 
 function makeCaption(beatmapset, short = 0) {
+
+    const caption_path = path.join('captions', beatmapset.id + ".txt");
+
+
     var caption = ``;
 
     caption += beatmapset.artist ? `Artist: ${beatmapset.artist}\n` : '';
@@ -11,7 +22,9 @@ function makeCaption(beatmapset, short = 0) {
     caption += beatmapset.bancho_beatmap_info.status ? `Status: #${beatmapset.bancho_beatmap_info.status}\n` : '';
     caption += beatmapset.source ? `Source: ${beatmapset.source}\n` : '';
     caption += beatmapset.tags ? `Tags: ${(beatmapset.tags.filter(x=> x.length < 25).join(' '))}\n` : '';
-    caption += beatmapset.bancho_beatmap_info.ranked_date ? `Date: ${get_date_string(new Date(beatmapset.bancho_beatmap_info.ranked_date))}\n` : '';
+    const rankedDateObj = beatmapset.bancho_beatmap_info.ranked_date ? new Date(beatmapset.bancho_beatmap_info.ranked_date) : null;
+    const isValidDate = rankedDateObj && !isNaN(rankedDateObj.getTime());
+    caption += isValidDate ? `Date: ${get_date_string(rankedDateObj)}\n` : '';
 
     var beatmap_srs = [];
     for (let i in beatmapset.beatmap) {
@@ -44,10 +57,9 @@ function makeCaption(beatmapset, short = 0) {
     }
 
     if (beatmaplimits < beatmapset.beatmap.length) {
-        if (beatmap_counts >= beatmaplimits) {
-            caption += `...и еще ${beatmap_counts - beatmaplimits + 1} карт\n`;
-        }
+        caption += `...и еще ${beatmapset.beatmap.length - beatmaplimits} карт\n`;
     }
+
 
     var gamemodes = GET_VALUES_FROM_OBJECT_BY_KEY(beatmapset.beatmap, 'gamemode').filter((value, index, self) => { return self.indexOf(value) === index; });
     gamemodes = gamemodes.map(i => '#' + i);
@@ -60,18 +72,24 @@ function makeCaption(beatmapset, short = 0) {
         caption += '\n';
     }
 
-    if (beatmapset.bancho_beatmap_info.ranked_date) {
-        caption += '#ranked_' + new Date(beatmapset.bancho_beatmap_info.ranked_date).getFullYear();
+    if (isValidDate) {
+        caption += '#ranked_' + rankedDateObj.getFullYear();
         caption += '\n';
     }
+
 
     caption += `LINK: https://osu.ppy.sh/beatmapsets/${beatmapset.id}\n`;
 
     if (caption.length > 1024) {
-		console.log(caption)
-        console.log(' L слишком длинное сообщение, пробуем убрать одну сложность'.yellow, beatmapset.id);
-        return false;
+        if (beatmaplimits > 0) {
+            console.log(' L слишком длинное сообщение, пробуем убрать одну сложность'.yellow, beatmapset.id);
+            return false;
+        }
+        caption = caption.substring(0, 1020) + '...';
     }
+
+
+    saveCaption(caption_path, caption);
 
     return caption;
 }

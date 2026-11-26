@@ -85,9 +85,10 @@ async function laser_beatmaps_verify(local_beatmapset) {
 	
 	if (beatmapset_size > tg_file_length_max) {
         console.log(' S карта будет пропущена из-за ограничения телеграмма в 50 мегабайт'.red, beatmapset_id);
-        beatmaps_lists_add('long_map', beatmapset_id);
+        await beatmaps_lists_add('long_map', beatmapset_id);
         return null;
     }
+
 
     await dashboard.change_status({name: 'action', status: 'verify_beatmaps'});
 
@@ -131,8 +132,9 @@ async function laser_beatmaps_verify(local_beatmapset) {
 	//let bancho_beatmap_versions = get_versions_but_fruits(bancho_beatmap_info.beatmaps, 'version');
 
 	//сравнить локальные и банчо карты
-	const bancho_beatmap_md5s = GET_VALUES_FROM_OBJECT_BY_KEY(bancho_beatmapset.beatmaps, 'checksum');
-	const local_beatmap_md5s = GET_VALUES_FROM_OBJECT_BY_KEY(beatmapset.beatmap, 'md5_hash');
+	const bancho_beatmap_md5s = GET_VALUES_FROM_OBJECT_BY_KEY(bancho_beatmapset.beatmaps, 'checksum').map(v => v?.toLowerCase());
+	const local_beatmap_md5s = GET_VALUES_FROM_OBJECT_BY_KEY(beatmapset.beatmap, 'md5_hash').map(v => v?.toLowerCase());
+
 
 	for (let bancho_md5 of bancho_beatmap_md5s) {
 		if (local_beatmap_md5s.indexOf(bancho_md5) == -1) {

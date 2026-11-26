@@ -1,6 +1,7 @@
 
 const { MYSQL_SAVE, MYSQL_GET_ALL } = require('mysql-tools');
 
+
 const { GET_VALUES_FROM_OBJECT_BY_KEY } = require("./misc");
 const config = require('../data/config');
 
@@ -28,8 +29,11 @@ module.exports = {
         if (config.is_save) {
             beatmaps_lists[name].push(id);
             await MYSQL_SAVE(name, { beatmapset_id: id });
+            console.log(` + ID ${id} сохранен в таблицу ${name}`.green);
         }
     },
+
+
 
     is_betamap_in_lists: (id) => {
         for (let name of beatmaps_lists_names){

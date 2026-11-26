@@ -11,16 +11,14 @@ fs.writeFileSync('sended_from_chat.json', JSON.stringify(get_ids(file_json)));
 function get_ids(file_json){
     var ids = [];
     for (let message of file_json.messages){
-        let link_obj = message.text_entities.filter(value=>value.type === 'link').shift();
-        if (link_obj !== undefined){
-            if (link_obj.text.startsWith('https://')){
-                let beatmapset_id = Number(link_obj.text.split('/').pop());
-                if (!isNaN(beatmapset_id)){
-                    ids.push(beatmapset_id);
-                }
+        if (!Array.isArray(message.text_entities)) continue;
+        for (let entity of message.text_entities) {
+            const url = entity.type === 'link' ? entity.text : (entity.type === 'text_link' ? entity.href : '');
+            const match = url && url.match(/osu\.ppy\.sh\/beatmapsets\/(\d+)/);
+            if (match && match[1]) {
+                ids.push(Number(match[1]));
             }
         }
     }
-    return {beatmapset_ids: ids}
-    
+    return {beatmapset_ids: ids};
 }

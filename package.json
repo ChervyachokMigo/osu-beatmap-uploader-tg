@@ -4,7 +4,10 @@
   "description": "telegram bot for upload osu maps to channel https://t.me/osucharts",
   "main": "index.js",
   "scripts": {
-    "start": "start http://localhost:4461 & node --no-deprecation index.js "
+    "start": "start http://localhost:4461 & node --no-deprecation index.js ",
+    "start_dev": "node --no-deprecation index.js",
+    "chat_parse": "node ./misc/parse_chat/chat_parse.js",
+    "sended_from_chat": "node ./misc/parse_chat/sended_from_chat.js"
   },
   "author": "ChervyachokMigo",
   "license": "ISC",
