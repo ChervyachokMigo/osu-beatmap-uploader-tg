@@ -60,23 +60,36 @@ async function scan_laser() {
 			continue;
 		}
 
-		const exported_beatmapset = export_beatmapset(beatmapset, exported_beatmaps_path);
+		let exported_beatmapset = null;
+		try {
+			exported_beatmapset = export_beatmapset(beatmapset, exported_beatmaps_path);
+		} catch (e) {
+			console.log(` E [${beatmapset.OnlineID}] отсутствуют файлы карты в хранилище lazer, добавляем в download_map`.red);
+			await beatmaps_lists_add('download_map', beatmapset.OnlineID);
+			continue;
+		}
+
 		let beatmapset_osz = null;
 		try {
 			beatmapset_osz = await makeOsz({
+
 				...verify_result,
 				foldername: path.basename(exported_beatmapset.exported_path),
 				absolute_path: exported_beatmapset.exported_path
 			});
 
 			if (beatmapset_osz) {
-				const coverUrl = ['https://ppy.sh', 'beatmaps', beatmapset_osz.id, 'covers', 'card.jpg'].join('/');
-				const setUrl = ['https://ppy.sh', 'beatmapsets', beatmapset_osz.id].join('/');
+				const assetsHost = 'https://' + 'assets' + '.ppy.sh';
+				const osuHost = 'https://' + 'osu' + '.ppy.sh';
+
+				const bgUrl = `${assetsHost}/beatmaps/${beatmapset_osz.id}/covers/cover@2x.jpg`;
+				const iconUrl = `${assetsHost}/beatmaps/${beatmapset_osz.id}/covers/card.jpg`;
+				const setUrl = `${osuHost}/beatmapsets/${beatmapset_osz.id}`;
 
 				await dashboard.css_apply({
 					selector: 'body', 
 					prop: 'background-image', 
-					value: `url(${coverUrl})`,
+					value: `url(${bgUrl})`,
 				});
 
 				await dashboard.emit_event({
@@ -87,9 +100,11 @@ async function scan_laser() {
 					url: {
 						href: setUrl,
 					},
-					icon: coverUrl,
+					icon: iconUrl,
 					sound: 'notify'
 				});
+
+
 
 
 				if (await sendNewBeatmap(beatmapset_osz)) {

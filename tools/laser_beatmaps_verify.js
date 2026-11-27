@@ -79,9 +79,17 @@ async function laser_beatmaps_verify(local_beatmapset) {
 		}
 	}
 
+	const { existsSync } = require('node:fs');
 	const beatmapset_files = get_beatmapset_files(local_beatmapset);
 
+	if (beatmapset_files.files.some(v => !existsSync(v.filepath))) {
+		console.log(` E [${beatmapset_id}] не все файлы карты найдены в lazer, добавляем в download_map`.red);
+		await beatmaps_lists_add('download_map', beatmapset_id);
+		return null;
+	}
+
 	const beatmapset_size = calculate_filesizes(beatmapset_files.files.map( v => v.filepath));
+
 	
 	if (beatmapset_size > tg_file_length_max) {
         console.log(' S карта будет пропущена из-за ограничения телеграмма в 50 мегабайт'.red, beatmapset_id);
